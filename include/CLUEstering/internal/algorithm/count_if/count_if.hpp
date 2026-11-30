@@ -3,6 +3,7 @@
 
 #include "CLUEstering/internal/alpaka/config.hpp"
 #include "CLUEstering/detail/concepts.hpp"
+#include "CLUEstering/internal/algorithm/unwrap_iterator.hpp"
 
 #include <alpaka/alpaka.hpp>
 #include <type_traits>
@@ -28,7 +29,7 @@ namespace internal::algorithm {
                                                 InputIterator last,
                                                 Predicate pred) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::count_if(thrust::device, first, last, pred);
+    return thrust::count_if(thrust::device, unwrap_iterator(first), unwrap_iterator(last), pred);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::count_if(thrust::hip::par, first, last, pred);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -45,7 +46,8 @@ namespace internal::algorithm {
                                                 InputIterator last,
                                                 Predicate pred) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::count_if(std::forward<ExecutionPolicy>(policy), first, last, pred);
+    return thrust::count_if(
+        std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last), pred);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::count_if(std::forward<ExecutionPolicy>(policy), first, last, pred);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -61,8 +63,10 @@ namespace internal::algorithm {
                                                 InputIterator last,
                                                 Predicate pred) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::count_if(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, pred);
+    return thrust::count_if(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                            unwrap_iterator(first),
+                            unwrap_iterator(last),
+                            pred);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::count_if(thrust::hip::par.on(queue.getNativeHandle()), first, last, pred);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)

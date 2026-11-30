@@ -3,6 +3,7 @@
 
 #include "CLUEstering/internal/alpaka/config.hpp"
 #include "CLUEstering/detail/concepts.hpp"
+#include "CLUEstering/internal/algorithm/unwrap_iterator.hpp"
 
 #include <alpaka/alpaka.hpp>
 #include <type_traits>
@@ -27,7 +28,8 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr ForwardIterator min_element(ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(thrust::device, first, last);
+    return rewrap_iterator(
+        first, thrust::min_element(thrust::device, unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(thrust::hip::par, first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -43,7 +45,10 @@ namespace internal::algorithm {
                                                               ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(std::forward<ExecutionPolicy>(policy), first, last);
+    return rewrap_iterator(
+        first,
+        thrust::min_element(
+            std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(std::forward<ExecutionPolicy>(policy), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -58,7 +63,9 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(thrust::device, first, last, comp);
+    return rewrap_iterator(
+        first,
+        thrust::min_element(thrust::device, unwrap_iterator(first), unwrap_iterator(last), comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(thrust::hip::par, first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -75,7 +82,11 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
+    return rewrap_iterator(first,
+                           thrust::min_element(std::forward<ExecutionPolicy>(policy),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last),
+                                               comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -89,7 +100,8 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr ForwardIterator max_element(ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(thrust::device, first, last);
+    return rewrap_iterator(
+        first, thrust::max_element(thrust::device, unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(thrust::hip::par, first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -105,7 +117,10 @@ namespace internal::algorithm {
                                                               ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(std::forward<ExecutionPolicy>(policy), first, last);
+    return rewrap_iterator(
+        first,
+        thrust::max_element(
+            std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(std::forward<ExecutionPolicy>(policy), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -120,7 +135,9 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(thrust::device, first, last, comp);
+    return rewrap_iterator(
+        first,
+        thrust::max_element(thrust::device, unwrap_iterator(first), unwrap_iterator(last), comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(thrust::hip::par, first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -137,7 +154,11 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
+    return rewrap_iterator(first,
+                           thrust::max_element(std::forward<ExecutionPolicy>(policy),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last),
+                                               comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -151,7 +172,9 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       ForwardIterator first, ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(thrust::device, first, last);
+    return rewrap_iterator(
+        first,
+        thrust::minmax_element(thrust::device, unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(thrust::hip::par, first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -166,7 +189,10 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       ExecutionPolicy&& policy, ForwardIterator first, ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(std::forward<ExecutionPolicy>(policy), first, last);
+    return rewrap_iterator(
+        first,
+        thrust::minmax_element(
+            std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(std::forward<ExecutionPolicy>(policy), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -180,7 +206,10 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       ForwardIterator first, ForwardIterator last, BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(thrust::device, first, last, comp);
+    return rewrap_iterator(
+        first,
+        thrust::minmax_element(
+            thrust::device, unwrap_iterator(first), unwrap_iterator(last), comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(thrust::hip::par, first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -195,7 +224,11 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       ExecutionPolicy&& policy, ForwardIterator first, ForwardIterator last, BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
+    return rewrap_iterator(first,
+                           thrust::minmax_element(std::forward<ExecutionPolicy>(policy),
+                                                  unwrap_iterator(first),
+                                                  unwrap_iterator(last),
+                                                  comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(std::forward<ExecutionPolicy>(policy), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -210,7 +243,10 @@ namespace internal::algorithm {
                                                               ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last);
+    return rewrap_iterator(first,
+                           thrust::min_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(thrust::hip::par.on(queue.getNativeHandle()), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -227,8 +263,11 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::min_element(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, comp);
+    return rewrap_iterator(first,
+                           thrust::min_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last),
+                                               comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::min_element(thrust::hip::par.on(queue.getNativeHandle()), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -244,7 +283,10 @@ namespace internal::algorithm {
                                                               ForwardIterator first,
                                                               ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last);
+    return rewrap_iterator(first,
+                           thrust::max_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(thrust::hip::par.on(queue.getNativeHandle()), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -261,8 +303,11 @@ namespace internal::algorithm {
                                                               ForwardIterator last,
                                                               BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::max_element(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, comp);
+    return rewrap_iterator(first,
+                           thrust::max_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                                               unwrap_iterator(first),
+                                               unwrap_iterator(last),
+                                               comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::max_element(thrust::hip::par.on(queue.getNativeHandle()), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -277,8 +322,11 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       TQueue& queue, ForwardIterator first, ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last);
+    return rewrap_iterator(
+        first,
+        thrust::minmax_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                               unwrap_iterator(first),
+                               unwrap_iterator(last)));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(thrust::hip::par.on(queue.getNativeHandle()), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -293,8 +341,12 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr std::pair<ForwardIterator, ForwardIterator> minmax_element(
       TQueue& queue, ForwardIterator first, ForwardIterator last, BinaryPredicate comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::minmax_element(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, comp);
+    return rewrap_iterator(
+        first,
+        thrust::minmax_element(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                               unwrap_iterator(first),
+                               unwrap_iterator(last),
+                               comp));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::minmax_element(thrust::hip::par.on(queue.getNativeHandle()), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)

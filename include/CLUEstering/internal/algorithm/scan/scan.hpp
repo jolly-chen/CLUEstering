@@ -3,6 +3,7 @@
 
 #include "CLUEstering/internal/alpaka/config.hpp"
 #include "CLUEstering/detail/concepts.hpp"
+#include "CLUEstering/internal/algorithm/unwrap_iterator.hpp"
 
 #include <alpaka/alpaka.hpp>
 #include <type_traits>
@@ -28,7 +29,8 @@ namespace internal::algorithm {
                                                       InputIterator last,
                                                       OutputIterator output) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(thrust::device, first, last, output);
+    thrust::inclusive_scan(
+        thrust::device, unwrap_iterator(first), unwrap_iterator(last), unwrap_iterator(output));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(thrust::hip::par, first, last, output);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -45,7 +47,10 @@ namespace internal::algorithm {
                                                       ForwardIterator last,
                                                       ForwardIterator output) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output);
+    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -61,7 +66,8 @@ namespace internal::algorithm {
                                                       OutputIterator output,
                                                       BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(thrust::device, first, last, output, op);
+    thrust::inclusive_scan(
+        thrust::device, unwrap_iterator(first), unwrap_iterator(last), unwrap_iterator(output), op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(thrust::hip::par, first, last, output, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -79,7 +85,11 @@ namespace internal::algorithm {
                                                       ForwardIterator output,
                                                       BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, op);
+    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -93,7 +103,12 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr void inclusive_scan(
       InputIterator first, InputIterator last, OutputIterator output, BinaryOperator op, T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(thrust::device, first, last, output, op, init);
+    thrust::inclusive_scan(thrust::device,
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           op,
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(thrust::hip::par, first, last, output, op, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -113,7 +128,12 @@ namespace internal::algorithm {
                                                       BinaryOperator op,
                                                       T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, op, init);
+    thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           op,
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, op, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -130,7 +150,11 @@ namespace internal::algorithm {
                                                       OutputIterator output,
                                                       T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(thrust::device, first, last, output, init);
+    thrust::exclusive_scan(thrust::device,
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(thrust::hip::par, first, last, output, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -148,7 +172,11 @@ namespace internal::algorithm {
                                                       ForwardIterator output,
                                                       T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, init);
+    thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -162,7 +190,12 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr void exclusive_scan(
       InputIterator first, InputIterator last, OutputIterator output, T init, BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(thrust::device, first, last, output, init, op);
+    thrust::exclusive_scan(thrust::device,
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init,
+                           op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(thrust::hip::par, first, last, output, init, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -182,7 +215,12 @@ namespace internal::algorithm {
                                                       T init,
                                                       BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, init, op);
+    thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init,
+                           op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(std::forward<ExecutionPolicy>(policy), first, last, output, init, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -199,8 +237,10 @@ namespace internal::algorithm {
                                                       InputIterator last,
                                                       OutputIterator output) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, output);
+    thrust::inclusive_scan(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(thrust::hip::par.on(queue.getNativeHandle()), first, last, output);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -221,8 +261,11 @@ namespace internal::algorithm {
                                                       OutputIterator output,
                                                       BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, output, op);
+    thrust::inclusive_scan(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(thrust::hip::par.on(queue.getNativeHandle()), first, last, output, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -245,8 +288,12 @@ namespace internal::algorithm {
                                                       BinaryOperator op,
                                                       T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::inclusive_scan(
-        thrust::cuda::par.on(queue.getNativeHandle()), first, last, output, op, init);
+    thrust::inclusive_scan(thrust::cuda::par.on(queue.getNativeHandle()),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           op,
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::inclusive_scan(
         thrust::hip::par_nosync.on(queue.getNativeHandle()), first, last, output, op, init);
@@ -263,8 +310,11 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr void exclusive_scan(
       TQueue& queue, InputIterator first, InputIterator last, OutputIterator output, T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, output, init);
+    thrust::exclusive_scan(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(thrust::hip::par.on(queue.getNativeHandle()), first, last, output, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -287,8 +337,12 @@ namespace internal::algorithm {
                                                       T init,
                                                       BinaryOperator op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::exclusive_scan(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, output, init, op);
+    thrust::exclusive_scan(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                           unwrap_iterator(first),
+                           unwrap_iterator(last),
+                           unwrap_iterator(output),
+                           init,
+                           op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::exclusive_scan(
         thrust::hip::par.on(queue.getNativeHandle()), first, last, output, init, op);

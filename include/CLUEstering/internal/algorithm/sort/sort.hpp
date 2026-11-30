@@ -4,6 +4,7 @@
 
 #include "CLUEstering/internal/alpaka/config.hpp"
 #include "CLUEstering/detail/concepts.hpp"
+#include "CLUEstering/internal/algorithm/unwrap_iterator.hpp"
 
 #include <alpaka/alpaka.hpp>
 #include <type_traits>
@@ -27,7 +28,7 @@ namespace internal::algorithm {
   template <typename RandomAccessIterator>
   ALPAKA_FN_HOST inline constexpr void sort(RandomAccessIterator first, RandomAccessIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(thrust::device, first, last);
+    thrust::sort(thrust::device, unwrap_iterator(first), unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(thrust::hip::par, first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -43,7 +44,8 @@ namespace internal::algorithm {
                                             RandomAccessIterator first,
                                             RandomAccessIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(std::forward<ExecutionPolicy>(policy), first, last);
+    thrust::sort(
+        std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(std::forward<ExecutionPolicy>(policy), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -58,7 +60,7 @@ namespace internal::algorithm {
                                             RandomAccessIterator last,
                                             Compare comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(thrust::device, first, last, comp);
+    thrust::sort(thrust::device, unwrap_iterator(first), unwrap_iterator(last), comp);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(thrust::hip::par, first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -75,7 +77,8 @@ namespace internal::algorithm {
                                             RandomAccessIterator last,
                                             Compare comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(std::forward<ExecutionPolicy>(policy), first, last, comp);
+    thrust::sort(
+        std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last), comp);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(std::forward<ExecutionPolicy>(policy), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -90,7 +93,9 @@ namespace internal::algorithm {
                                             RandomAccessIterator first,
                                             RandomAccessIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last);
+    thrust::sort(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                 unwrap_iterator(first),
+                 unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(thrust::hip::par.on(queue.getNativeHandle()), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -107,7 +112,10 @@ namespace internal::algorithm {
                                             RandomAccessIterator last,
                                             Compare comp) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    thrust::sort(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, comp);
+    thrust::sort(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                 unwrap_iterator(first),
+                 unwrap_iterator(last),
+                 comp);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     thrust::sort(thrust::hip::par.on(queue.getNativeHandle()), first, last, comp);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)

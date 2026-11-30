@@ -3,6 +3,7 @@
 
 #include "CLUEstering/internal/alpaka/config.hpp"
 #include "CLUEstering/detail/concepts.hpp"
+#include "CLUEstering/internal/algorithm/unwrap_iterator.hpp"
 
 #include <alpaka/alpaka.hpp>
 #include <type_traits>
@@ -27,7 +28,7 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr typename std::iterator_traits<InputIterator>::value_type reduce(
       InputIterator first, InputIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(thrust::device, first, last);
+    return thrust::reduce(thrust::device, unwrap_iterator(first), unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par, first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -42,7 +43,8 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr typename std::iterator_traits<ForwardIterator>::value_type reduce(
       ExecutionPolicy&& policy, ForwardIterator first, ForwardIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last);
+    return thrust::reduce(
+        std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -55,7 +57,7 @@ namespace internal::algorithm {
   template <typename InputIterator, typename T>
   ALPAKA_FN_HOST inline constexpr T reduce(InputIterator first, InputIterator last, T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(thrust::device, first, last, init);
+    return thrust::reduce(thrust::device, unwrap_iterator(first), unwrap_iterator(last), init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par, first, last, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -72,7 +74,8 @@ namespace internal::algorithm {
                                            ForwardIterator last,
                                            T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last, init);
+    return thrust::reduce(
+        std::forward<ExecutionPolicy>(policy), unwrap_iterator(first), unwrap_iterator(last), init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -88,7 +91,7 @@ namespace internal::algorithm {
                                            T init,
                                            BinaryOperation op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(thrust::device, first, last, init, op);
+    return thrust::reduce(thrust::device, unwrap_iterator(first), unwrap_iterator(last), init, op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par, first, last, init, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -106,7 +109,11 @@ namespace internal::algorithm {
                                            T init,
                                            BinaryOperation op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last, init, op);
+    return thrust::reduce(std::forward<ExecutionPolicy>(policy),
+                          unwrap_iterator(first),
+                          unwrap_iterator(last),
+                          init,
+                          op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(std::forward<ExecutionPolicy>(policy), first, last, init, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -120,7 +127,9 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr typename std::iterator_traits<InputIterator>::value_type reduce(
       TQueue& queue, InputIterator first, InputIterator last) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last);
+    return thrust::reduce(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                          unwrap_iterator(first),
+                          unwrap_iterator(last));
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par.on(queue.getNativeHandle()), first, last);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -137,7 +146,10 @@ namespace internal::algorithm {
                                            InputIterator last,
                                            T init) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, init);
+    return thrust::reduce(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                          unwrap_iterator(first),
+                          unwrap_iterator(last),
+                          init);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par.on(queue.getNativeHandle()), first, last, init);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
@@ -152,8 +164,11 @@ namespace internal::algorithm {
   ALPAKA_FN_HOST inline constexpr T reduce(
       TQueue& queue, InputIterator first, InputIterator last, T init, BinaryOperation op) {
 #if defined(ALPAKA_ACC_GPU_CUDA_ENABLED) and not defined(ALPAKA_HOST_ONLY)
-    return thrust::reduce(
-        thrust::cuda::par_nosync.on(queue.getNativeHandle()), first, last, init, op);
+    return thrust::reduce(thrust::cuda::par_nosync.on(queue.getNativeHandle()),
+                          unwrap_iterator(first),
+                          unwrap_iterator(last),
+                          init,
+                          op);
 #elif defined(ALPAKA_ACC_GPU_HIP_ENABLED) and not defined(ALPAKA_HOST_ONLY)
     return thrust::reduce(thrust::hip::par.on(queue.getNativeHandle()), first, last, init, op);
 #elif defined(ALPAKA_ACC_SYCL_ENABLED)
