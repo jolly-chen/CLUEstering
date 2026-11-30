@@ -157,9 +157,9 @@ TEST_CASE("Test storing the clustering details") {
   SUBCASE("Calling store_details more than once") {
     clue::PointsHost<2> h_points = clue::read_csv<2, float>(queue, test_file_path);
     h_points.store_details();
-    const auto* rho_ptr = h_points.view().m_rho;
+    const auto* rho_ptr = h_points.view().m_rho.data();
     h_points.store_details();
-    CHECK(h_points.view().m_rho == rho_ptr);
+    CHECK(h_points.view().m_rho.data() == rho_ptr);
     algo.make_clusters(queue, h_points);
     check_details<2>(h_points, std::max(dc, outlier));
   }

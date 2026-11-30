@@ -29,12 +29,13 @@ namespace soa::host {
     using value_type = std::remove_cv_t<TElement>;
 
     meta::apply<Ndim>([&]<std::size_t Dim>() {
-      view.m_coords[Dim] =
-          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type));
+      view.m_coords[Dim] = std::span(
+          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type)), n_points);
     });
-    view.m_weight = reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type));
-    view.m_cluster_index =
-        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type));
+    view.m_weight = std::span(
+        reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type)), n_points);
+    view.m_cluster_index = std::span(
+        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type)), n_points);
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -43,10 +44,11 @@ namespace soa::host {
                                TElement* coordinates,
                                TElement* weights,
                                int* cluster_indices) {
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = coordinates + Dim * n_points; });
-    view.m_weight = weights;
-    view.m_cluster_index = cluster_indices;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(coordinates + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(weights, n_points);
+    view.m_cluster_index = std::span(cluster_indices, n_points);
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -54,9 +56,11 @@ namespace soa::host {
                                int32_t n_points,
                                TElement* input,
                                int* output) {
-    meta::apply<Ndim>([&]<std::size_t Dim>() { view.m_coords[Dim] = input + Dim * n_points; });
-    view.m_weight = input + Ndim * n_points;
-    view.m_cluster_index = output;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(input + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(input + Ndim * n_points, n_points);
+    view.m_cluster_index = std::span(output, n_points);
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement, concepts::pointer... TBuffers>
@@ -66,10 +70,11 @@ namespace soa::host {
                                TBuffers... buffers) {
     auto buffers_tuple = std::make_tuple(buffers...);
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = std::get<Dim>(buffers_tuple); });
-    view.m_weight = std::get<Ndim>(buffers_tuple);
-    view.m_cluster_index = std::get<Ndim + 1>(buffers_tuple);
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(std::get<Dim>(buffers_tuple), n_points);
+    });
+    view.m_weight = std::span(std::get<Ndim>(buffers_tuple), n_points);
+    view.m_cluster_index = std::span(std::get<Ndim + 1>(buffers_tuple), n_points);
     view.m_n = n_points;
   }
 
@@ -79,10 +84,11 @@ namespace soa::host {
                                std::span<TElement> coordinates,
                                std::span<TElement> weights,
                                std::span<int> cluster_indices) {
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = coordinates.data() + Dim * n_points; });
-    view.m_weight = weights.data();
-    view.m_cluster_index = cluster_indices.data();
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(coordinates.data() + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(weights.data(), n_points);
+    view.m_cluster_index = std::span(cluster_indices.data(), n_points);
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -90,10 +96,11 @@ namespace soa::host {
                                int32_t n_points,
                                std::span<TElement> input,
                                std::span<int> cluster_indices) {
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = input.data() + Dim * n_points; });
-    view.m_weight = input.data() + Ndim * n_points;
-    view.m_cluster_index = cluster_indices.data();
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(input.data() + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(input.data() + Ndim * n_points, n_points);
+    view.m_cluster_index = std::span(cluster_indices.data(), n_points);
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement, std::ranges::contiguous_range... TBuffers>
@@ -103,10 +110,11 @@ namespace soa::host {
                                TBuffers&&... buffers) {
     auto buffers_tuple = std::forward_as_tuple(std::forward<TBuffers>(buffers)...);
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = std::get<Dim>(buffers_tuple).data(); });
-    view.m_weight = std::get<Ndim>(buffers_tuple).data();
-    view.m_cluster_index = std::get<Ndim + 1>(buffers_tuple).data();
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(std::get<Dim>(buffers_tuple).data(), n_points);
+    });
+    view.m_weight = std::span(std::get<Ndim>(buffers_tuple).data(), n_points);
+    view.m_cluster_index = std::span(std::get<Ndim + 1>(buffers_tuple).data(), n_points);
     view.m_n = n_points;
   }
 

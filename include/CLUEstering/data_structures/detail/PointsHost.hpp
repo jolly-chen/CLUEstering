@@ -168,9 +168,9 @@ inline void PointsHost<Ndim, TData>::store_details() {
   m_density = alpaka::allocMappedBuf<value_type>(host, platform<Platform>(), n_points);
   m_delta = alpaka::allocMappedBuf<value_type>(host, platform<Platform>(), n_points);
   m_nearest_higher = alpaka::allocMappedBuf<std::int32_t>(host, platform<Platform>(), n_points);
-  m_view.m_rho = m_density->data();
-  m_view.m_delta = m_delta->data();
-  m_view.m_nearest_higher = m_nearest_higher->data();
+  m_view.m_rho = std::span(m_density->data(), n_points);
+  m_view.m_delta = std::span(m_delta->data(), n_points);
+  m_view.m_nearest_higher = std::span(m_nearest_higher->data(), n_points);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -207,7 +207,7 @@ inline void PointsHost<Ndim, TData>::set_density_uncertainty(
   if (density_uncertainty.size() != static_cast<size_t>(m_size)) {
     throw std::invalid_argument("Size of density_uncertainty does not match the number of points");
   }
-  m_view.m_density_uncertainty = density_uncertainty.data();
+  m_view.m_density_uncertainty = density_uncertainty;
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -219,7 +219,7 @@ inline void PointsHost<Ndim, TData>::set_sigma(std::size_t dim,
   if (uncertainty.size() != static_cast<size_t>(m_size)) {
     throw std::invalid_argument("Size of sigma does not match the number of points");
   }
-  m_view.m_sigmas[dim] = uncertainty.data();
+  m_view.m_sigmas[dim] = uncertainty;
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -227,7 +227,7 @@ inline void PointsHost<Ndim, TData>::set_tags(std::span<const std::uint32_t> tag
   if (tags.size() != static_cast<size_t>(m_size)) {
     throw std::invalid_argument("Size of tags does not match the number of points");
   }
-  m_view.m_tags = tags.data();
+  m_view.m_tags = tags;
 }
 
 CLUE_NAMESPACE_END

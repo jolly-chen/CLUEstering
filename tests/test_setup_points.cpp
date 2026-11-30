@@ -16,13 +16,13 @@ inline constexpr bool is_cpu = std::same_as<clue::Device, alpaka::DevCpu>;
 template <typename THostView, typename TDeviceView, std::size_t Ndim>
 void check_aliasing(const THostView& h_view, const TDeviceView& d_view) {
   for (auto dim = 0u; dim < Ndim; ++dim) {
-    CHECK(d_view.m_coords[dim] == h_view.m_coords[dim]);
-    CHECK(d_view.m_sigmas[dim] == h_view.m_sigmas[dim]);
+    CHECK(d_view.m_coords[dim].data() == h_view.m_coords[dim].data());
+    CHECK(d_view.m_sigmas[dim].data() == h_view.m_sigmas[dim].data());
   }
-  CHECK(d_view.m_weight == h_view.m_weight);
-  CHECK(d_view.m_cluster_index == h_view.m_cluster_index);
-  CHECK(d_view.m_density_uncertainty == h_view.m_density_uncertainty);
-  CHECK(d_view.m_tags == h_view.m_tags);
+  CHECK(d_view.m_weight.data() == h_view.m_weight.data());
+  CHECK(d_view.m_cluster_index.data() == h_view.m_cluster_index.data());
+  CHECK(d_view.m_density_uncertainty.data() == h_view.m_density_uncertainty.data());
+  CHECK(d_view.m_tags.data() == h_view.m_tags.data());
   CHECK(d_view.m_n == h_view.m_n);
 }
 
@@ -38,7 +38,7 @@ TEST_CASE("Test make_device_points aliases host memory on CPU") {
       check_aliasing<decltype(h_points.view()), decltype(d_points.view()), 1>(h_points.view(),
                                                                               d_points.view());
     } else {
-      CHECK(d_points.view().m_coords[0] != h_points.view().m_coords[0]);
+      CHECK(d_points.view().m_coords[0].data() != h_points.view().m_coords[0].data());
     }
   }
 
@@ -50,7 +50,7 @@ TEST_CASE("Test make_device_points aliases host memory on CPU") {
       check_aliasing<decltype(h_points.view()), decltype(d_points.view()), 2>(h_points.view(),
                                                                               d_points.view());
     } else {
-      CHECK(d_points.view().m_coords[0] != h_points.view().m_coords[0]);
+      CHECK(d_points.view().m_coords[0].data() != h_points.view().m_coords[0].data());
     }
   }
 
@@ -62,7 +62,7 @@ TEST_CASE("Test make_device_points aliases host memory on CPU") {
       check_aliasing<decltype(h_points.view()), decltype(d_points.view()), 3>(h_points.view(),
                                                                               d_points.view());
     } else {
-      CHECK(d_points.view().m_coords[0] != h_points.view().m_coords[0]);
+      CHECK(d_points.view().m_coords[0].data() != h_points.view().m_coords[0].data());
     }
   }
 
@@ -78,7 +78,7 @@ TEST_CASE("Test make_device_points aliases host memory on CPU") {
       check_aliasing<decltype(h_points.view()), decltype(d_points.view()), 2>(h_points.view(),
                                                                               d_points.view());
     } else {
-      CHECK(d_points.view().m_coords[0] != h_points.view().m_coords[0]);
+      CHECK(d_points.view().m_coords[0].data() != h_points.view().m_coords[0].data());
     }
   }
 
@@ -97,9 +97,10 @@ TEST_CASE("Test make_device_points aliases host memory on CPU") {
       check_aliasing<decltype(h_points.view()), decltype(d_points.view()), 2>(h_points.view(),
                                                                               d_points.view());
     } else {
-      CHECK(d_points.view().m_sigmas[0] != h_points.view().m_sigmas[0]);
-      CHECK(d_points.view().m_density_uncertainty != h_points.view().m_density_uncertainty);
-      CHECK(d_points.view().m_tags != h_points.view().m_tags);
+      CHECK(d_points.view().m_sigmas[0].data() != h_points.view().m_sigmas[0].data());
+      CHECK(d_points.view().m_density_uncertainty.data() !=
+            h_points.view().m_density_uncertainty.data());
+      CHECK(d_points.view().m_tags.data() != h_points.view().m_tags.data());
     }
   }
 }

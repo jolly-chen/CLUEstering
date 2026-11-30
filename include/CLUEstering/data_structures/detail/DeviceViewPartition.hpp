@@ -28,21 +28,27 @@ namespace soa::device {
     using value_type = std::remove_cv_t<TElement>;
 
     meta::apply<Ndim>([&]<std::size_t Dim>() {
-      view.m_coords[Dim] =
-          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type));
+      view.m_coords[Dim] = std::span(
+          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type)), n_points);
     });
-    view.m_weight = reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type));
-    view.m_cluster_index =
-        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type));
-    view.m_is_seed =
-        reinterpret_cast<int*>(buffer + n_points * ((Ndim + 1) * sizeof(value_type) + sizeof(int)));
-    view.m_rho = reinterpret_cast<value_type*>(
-        buffer + n_points * ((Ndim + 1) * sizeof(value_type) + 2 * sizeof(int)));
-    view.m_nearest_higher = reinterpret_cast<int*>(
-        buffer + n_points * ((Ndim + 2) * sizeof(value_type) + 2 * sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    view.m_weight = std::span(
+        reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type)), n_points);
+    view.m_cluster_index = std::span(
+        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type)), n_points);
+    view.m_is_seed = std::span(
+        reinterpret_cast<int*>(buffer + n_points * ((Ndim + 1) * sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_rho =
+        std::span(reinterpret_cast<value_type*>(
+                      buffer + n_points * ((Ndim + 1) * sizeof(value_type) + 2 * sizeof(int))),
+                  n_points);
+    view.m_nearest_higher =
+        std::span(reinterpret_cast<int*>(
+                      buffer + n_points * ((Ndim + 2) * sizeof(value_type) + 2 * sizeof(int))),
+                  n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -53,19 +59,22 @@ namespace soa::device {
     using value_type = std::remove_cv_t<TElement>;
 
     meta::apply<Ndim>([&]<std::size_t Dim>() {
-      view.m_coords[Dim] =
-          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type));
+      view.m_coords[Dim] = std::span(
+          reinterpret_cast<value_type*>(buffer + Dim * n_points * sizeof(value_type)), n_points);
     });
-    view.m_weight = reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type));
-    view.m_cluster_index =
-        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type));
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    view.m_weight = std::span(
+        reinterpret_cast<value_type*>(buffer + Ndim * n_points * sizeof(value_type)), n_points);
+    view.m_cluster_index = std::span(
+        reinterpret_cast<int*>(buffer + (Ndim + 1) * n_points * sizeof(value_type)), n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -77,17 +86,20 @@ namespace soa::device {
                                std::span<int> output) {
     using value_type = std::remove_cv_t<TElement>;
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = coordinates.data() + Dim * n_points; });
-    view.m_weight = weights.data();
-    view.m_cluster_index = output.data();
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(coordinates.data() + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(weights.data(), n_points);
+    view.m_cluster_index = std::span(output.data(), n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -98,17 +110,20 @@ namespace soa::device {
                                std::span<int> output) {
     using value_type = std::remove_cv_t<TElement>;
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = input.data() + Dim * n_points; });
-    view.m_weight = input.data() + Ndim * n_points;
-    view.m_cluster_index = output.data();
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(input.data() + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(input.data() + Ndim * n_points, n_points);
+    view.m_cluster_index = std::span(output.data(), n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
 
@@ -121,17 +136,20 @@ namespace soa::device {
                                int* output) {
     using value_type = std::remove_cv_t<TElement>;
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = coordinates + Dim * n_points; });
-    view.m_weight = weights;
-    view.m_cluster_index = output;
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(coordinates + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(weights, n_points);
+    view.m_cluster_index = std::span(output, n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement>
@@ -142,16 +160,20 @@ namespace soa::device {
                                int* output) {
     using value_type = std::remove_cv_t<TElement>;
 
-    meta::apply<Ndim>([&]<std::size_t Dim>() { view.m_coords[Dim] = input + Dim * n_points; });
-    view.m_weight = input + Ndim * n_points;
-    view.m_cluster_index = output;
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(input + Dim * n_points, n_points);
+    });
+    view.m_weight = std::span(input + Ndim * n_points, n_points);
+    view.m_cluster_index = std::span(output, n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
   template <std::size_t Ndim, std::floating_point TElement, concepts::pointer... TBuffers>
@@ -163,17 +185,20 @@ namespace soa::device {
     using value_type = std::remove_cv_t<TElement>;
     auto buffers_tuple = std::make_tuple(buffers...);
 
-    meta::apply<Ndim>(
-        [&]<std::size_t Dim>() { view.m_coords[Dim] = std::get<Dim>(buffers_tuple); });
-    view.m_weight = std::get<Ndim>(buffers_tuple);
-    view.m_cluster_index = std::get<Ndim + 1>(buffers_tuple);
-    view.m_rho = reinterpret_cast<value_type*>(alloc_buffer);
-    view.m_is_seed = reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type));
-    view.m_nearest_higher =
-        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int)));
-    view.m_sigmas.fill(nullptr);
-    view.m_density_uncertainty = nullptr;
-    view.m_delta = nullptr;
+    meta::apply<Ndim>([&]<std::size_t Dim>() {
+      view.m_coords[Dim] = std::span(std::get<Dim>(buffers_tuple), n_points);
+    });
+    view.m_weight = std::span(std::get<Ndim>(buffers_tuple), n_points);
+    view.m_cluster_index = std::span(std::get<Ndim + 1>(buffers_tuple), n_points);
+    view.m_rho = std::span(reinterpret_cast<value_type*>(alloc_buffer), n_points);
+    view.m_is_seed =
+        std::span(reinterpret_cast<int*>(alloc_buffer + n_points * sizeof(value_type)), n_points);
+    view.m_nearest_higher = std::span(
+        reinterpret_cast<int*>(alloc_buffer + n_points * (sizeof(value_type) + sizeof(int))),
+        n_points);
+    view.m_sigmas.fill({});
+    view.m_density_uncertainty = {};
+    view.m_delta = {};
     view.m_n = n_points;
   }
 

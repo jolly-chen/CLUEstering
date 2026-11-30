@@ -36,13 +36,13 @@ inline void to_dot(TQueue& queue,
 
   alpaka::memcpy(queue,
                  alpaka::createView(host, h_cluster_index.data(), n_points),
-                 alpaka::createView(queue, d_points.view().m_cluster_index, n_points));
+                 alpaka::createView(queue, d_points.view().m_cluster_index.data(), n_points));
   alpaka::memcpy(queue,
                  alpaka::createView(host, h_nearest_higher.data(), n_points),
-                 alpaka::createView(queue, d_points.view().m_nearest_higher, n_points));
+                 alpaka::createView(queue, d_points.view().m_nearest_higher.data(), n_points));
   alpaka::memcpy(queue,
                  alpaka::createView(host, h_is_seed.data(), n_points),
-                 alpaka::createView(queue, d_points.view().m_is_seed, n_points));
+                 alpaka::createView(queue, d_points.view().m_is_seed.data(), n_points));
   alpaka::wait(queue);
 
   std::ofstream file(file_path);
