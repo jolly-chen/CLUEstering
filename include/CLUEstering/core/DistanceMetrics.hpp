@@ -79,7 +79,7 @@ public:
                                                       std::size_t i,
                                                       std::size_t j) const {
     const auto d_squared = meta::accumulate<Ndim>([&]<std::size_t Dim>() {
-      const auto diff = points[i][Dim] - points[j][Dim];
+      const auto diff = points.coords_w(i)[Dim] - points.coords_w(j)[Dim];
       const auto sigma_i = points.sigma(Dim)[i];
       const auto sigma_j = points.sigma(Dim)[j];
       return diff * diff / (sigma_i * sigma_i + sigma_j * sigma_j);

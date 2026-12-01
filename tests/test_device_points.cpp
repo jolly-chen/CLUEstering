@@ -87,7 +87,7 @@ TEST_CASE("Test device points with external allocation of whole buffer") {
   clue::Queue queue(device);
 
   const uint32_t size = 1000;
-  const auto bytes = clue::soa::device::computeSoASize<2, float>(size);
+  const auto bytes = clue::soa::device::computeLayoutSize<2, float>(size);
   auto buffer = alpaka::allocAsyncBuf<std::byte>(queue, bytes);
 
   clue::PointsDevice<2> d_points(queue, size, std::span(buffer.data(), bytes));

@@ -28,10 +28,10 @@ template <std::size_t Ndim, std::floating_point TData>
 template <concepts::queue TQueue>
 inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */, int32_t n_points)
     : m_buffer{alpaka::allocMappedBuf<std::byte>(
-          host, platform<TQueue>(), soa::host::computeSoASize<Ndim, value_type>(n_points))},
+          host, platform<TQueue>(), soa::host::computeLayoutSize<Ndim, value_type>(n_points))},
       m_view{},
       m_size{n_points} {
-  soa::host::partitionSoAView(m_view, m_buffer->data(), n_points);
+  soa::host::partitionLayoutView(m_view, m_buffer->data(), n_points);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -40,7 +40,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            int32_t n_points,
                                            std::span<std::byte> buffer)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, buffer.data(), n_points);
+  soa::host::partitionLayoutView(m_view, buffer.data(), n_points);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -50,7 +50,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            std::span<element_type> input,
                                            std::span<int> output)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, input, output);
+  soa::host::partitionLayoutView(m_view, n_points, input, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -61,7 +61,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            std::span<element_type> weights,
                                            std::span<int> output)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, coordinates, weights, output);
+  soa::host::partitionLayoutView(m_view, n_points, coordinates, weights, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -71,7 +71,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            int32_t n_points,
                                            TBuffers&&... buffers)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, std::forward<TBuffers>(buffers)...);
+  soa::host::partitionLayoutView(m_view, n_points, std::forward<TBuffers>(buffers)...);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -81,7 +81,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            element_type* input,
                                            int* output)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, input, output);
+  soa::host::partitionLayoutView(m_view, n_points, input, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -92,7 +92,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            element_type* weights,
                                            int* output)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, coordinates, weights, output);
+  soa::host::partitionLayoutView(m_view, n_points, coordinates, weights, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData>
@@ -102,7 +102,7 @@ inline PointsHost<Ndim, TData>::PointsHost(TQueue& /* queue */,
                                            int32_t n_points,
                                            TBuffers... buffers)
     : m_view{}, m_size{n_points} {
-  soa::host::partitionSoAView(m_view, n_points, buffers...);
+  soa::host::partitionLayoutView(m_view, n_points, buffers...);
 }
 
 template <std::size_t Ndim, std::floating_point TData>

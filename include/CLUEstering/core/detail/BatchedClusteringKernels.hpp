@@ -52,7 +52,7 @@ namespace detail {
           const auto global_idx = event_offsets[event] + local_idx;
           if (global_idx < event_offsets[event + 1]) {
             auto rho_i = TData{0};
-            auto coords_i = dev_points[global_idx];
+            auto coords_i = dev_points.coords_w(global_idx);
 
             clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
             for (auto dim = 0u; dim != Ndim; ++dim) {
@@ -114,7 +114,7 @@ namespace detail {
           if (global_idx < event_offsets[event + 1]) {
             auto delta_i = std::numeric_limits<TData>::max();
             int nh_i = -1;
-            auto coords_i = dev_points[global_idx];
+            auto coords_i = dev_points.coords_w(global_idx);
             auto rho_i = dev_points.rho()[global_idx];
             const auto density_uncertainty = dev_points.has_uncertainty()
                                                  ? dev_points.density_uncertainty()[global_idx]

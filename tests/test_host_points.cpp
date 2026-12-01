@@ -61,7 +61,7 @@ TEST_CASE("Test host points with external allocation of whole buffer") {
   clue::Queue queue(device);
 
   const uint32_t size = 1000;
-  std::vector<std::byte> buffer(clue::soa::host::computeSoASize<2, float>(size));
+  std::vector<std::byte> buffer(clue::soa::host::computeLayoutSize<2, float>(size));
 
   clue::PointsHost<2> h_points(queue, size, std::span(buffer.data(), buffer.size()));
   auto view = h_points.view();

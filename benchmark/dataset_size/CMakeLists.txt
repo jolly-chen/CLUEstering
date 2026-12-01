@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16.0)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -19,6 +19,14 @@ string(
 set(CMAKE_CXX_FLAGS_RELEASE
     " -O2 -funroll-loops -funsafe-math-optimizations -ftree-vectorize -march=native"
 )
+
+add_compile_options(-freflection -fmax-errors=1)
+
+# The reflmempp submodule headers include each other by bare name
+set(reflmempp_dir ${CMAKE_SOURCE_DIR}/../../include/CLUEstering/reflmempp)
+include_directories(
+  ${reflmempp_dir}/include ${reflmempp_dir}/p2996 ${reflmempp_dir}/p4380/include
+  ${reflmempp_dir}/p4380/include/kokkos/include/mdspan)
 
 find_package(Boost 1.75.0 REQUIRED COMPONENTS atomic)
 find_package(benchmark REQUIRED)

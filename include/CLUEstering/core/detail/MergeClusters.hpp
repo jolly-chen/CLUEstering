@@ -121,7 +121,7 @@ namespace detail {
           if constexpr (concepts::detail::view_distance_metric<DistanceMetric, Ndim>) {
             return metric(points, static_cast<std::size_t>(point_id), static_cast<std::size_t>(j));
           } else {
-            return metric(coords_i, points[j]);
+            return metric(coords_i, points.coords_w(j));
           }
         }();
         if (distance > density_radius)
@@ -196,7 +196,7 @@ namespace detail {
         if (cluster_i < 0 || rho_i < rho_threshold)
           continue;
 
-        const auto coords_i = points[i];
+        const auto coords_i = points.coords_w(i);
         clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
         for (auto dim = 0u; dim != Ndim; ++dim) {
           const auto sigma_i = points.has_sigma(dim) ? points.sigma(dim)[i] : TData{0};

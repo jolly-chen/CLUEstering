@@ -62,7 +62,7 @@ namespace detail {
           if constexpr (concepts::detail::view_distance_metric<DistanceMetric, Ndim>) {
             return metric(points, static_cast<std::size_t>(point_id), static_cast<std::size_t>(j));
           } else {
-            return metric(coords_i, points[j]);
+            return metric(coords_i, points.coords_w(j));
           }
         }();
         assert(distance >= TData{0});
@@ -110,7 +110,7 @@ namespace detail {
                                   DistanceMetric metric) const {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
         auto rho_i = static_cast<TData>(0.);
-        auto coords_i = points[i];
+        auto coords_i = points.coords_w(i);
 
         clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
         for (auto dim = 0u; dim != Ndim; ++dim) {
@@ -187,7 +187,7 @@ namespace detail {
               return metric(
                   points, static_cast<std::size_t>(point_id), static_cast<std::size_t>(j));
             } else {
-              return metric(coords_i, points[j]);
+              return metric(coords_i, points.coords_w(j));
             }
           }();
           assert(distance >= TData{0});
@@ -245,7 +245,7 @@ namespace detail {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
         auto delta_i = std::numeric_limits<TData>::max();
         int nh_i = -1;
-        auto coords_i = points[i];
+        auto coords_i = points.coords_w(i);
         auto rho_i = points.rho()[i];
         const auto density_uncertainty =
             points.has_uncertainty() ? points.density_uncertainty()[i] : TData{1.};

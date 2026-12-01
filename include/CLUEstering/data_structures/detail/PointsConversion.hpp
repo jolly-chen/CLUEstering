@@ -40,7 +40,7 @@ namespace internal {
     if (!dbuf.has_value())
       dbuf = alloc_device_buffer<dev_value_t>(
           queue, static_cast<std::size_t>(d_points.size()), allocator);
-    d_points.view().m_delta = std::span(dbuf->data(), d_points.size());
+    d_points.view().m.delta = std::span(dbuf->data(), d_points.size());
   }
 
   // Checks that the device points store the clustering details requested by the host points.
@@ -80,9 +80,9 @@ namespace internal {
                        alpaka::createView(host, dst, n_points),
                        alpaka::createView(queue, src, n_points));
     };
-    copy(h_view.m_rho.data(), d_view.m_rho.data());
-    copy(h_view.m_delta.data(), d_view.m_delta.data());
-    copy(h_view.m_nearest_higher.data(), d_view.m_nearest_higher.data());
+    copy(h_view.m.rho.data(), d_view.m.rho.data());
+    copy(h_view.m.delta.data(), d_view.m.delta.data());
+    copy(h_view.m.nearest_higher.data(), d_view.m.nearest_higher.data());
   }
 
 }  // namespace internal
@@ -98,8 +98,8 @@ inline void copyToHost(TQueue& queue,
   internal::check_details_available(h_points, d_points);
   alpaka::memcpy(
       queue,
-      alpaka::createView(host, h_points.view().m_cluster_index.data(), h_points.size()),
-      alpaka::createView(queue, d_points.view().m_cluster_index.data(), h_points.size()));
+      alpaka::createView(host, h_points.view().m.cluster_index.data(), h_points.size()),
+      alpaka::createView(queue, d_points.view().m.cluster_index.data(), h_points.size()));
   internal::copy_details_to_host(queue, h_points, d_points);
   alpaka::wait(queue);
   internal::points_interface<std::remove_cvref_t<decltype(h_points)>>::mark_clustered(h_points);
@@ -113,8 +113,8 @@ inline auto copyToHost(TQueue& queue, const PointsDevice<Ndim, TInput, TDev>& d_
 
   alpaka::memcpy(
       queue,
-      alpaka::createView(host, h_points.view().m_cluster_index.data(), h_points.size()),
-      alpaka::createView(queue, d_points.view().m_cluster_index.data(), h_points.size()));
+      alpaka::createView(host, h_points.view().m.cluster_index.data(), h_points.size()),
+      alpaka::createView(queue, d_points.view().m.cluster_index.data(), h_points.size()));
   internal::copy_details_to_host(queue, h_points, d_points);
   alpaka::wait(queue);
   internal::points_interface<std::remove_cvref_t<decltype(h_points)>>::mark_clustered(h_points);
@@ -133,8 +133,8 @@ void copyToHostAsync(TQueue& queue,
   internal::check_details_available(h_points, d_points);
   alpaka::memcpy(
       queue,
-      alpaka::createView(host, h_points.view().m_cluster_index.data(), h_points.size()),
-      alpaka::createView(queue, d_points.view().m_cluster_index.data(), h_points.size()));
+      alpaka::createView(host, h_points.view().m.cluster_index.data(), h_points.size()),
+      alpaka::createView(queue, d_points.view().m.cluster_index.data(), h_points.size()));
   internal::copy_details_to_host(queue, h_points, d_points);
   internal::points_interface<std::remove_cvref_t<decltype(h_points)>>::mark_clustered(h_points);
 }
@@ -162,12 +162,12 @@ inline void copyToDevice(TQueue& queue,
                          const TAllocator& allocator) {
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     alpaka::memcpy(queue,
-                   alpaka::createView(queue, d_points.view().m_coords[Dim].data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_coords[Dim].data(), h_points.size()));
+                   alpaka::createView(queue, d_points.view().m.coords[Dim].data(), h_points.size()),
+                   alpaka::createView(host, h_points.view().m.coords[Dim].data(), h_points.size()));
   });
   alpaka::memcpy(queue,
-                 alpaka::createView(queue, d_points.view().m_weight.data(), h_points.size()),
-                 alpaka::createView(host, h_points.view().m_weight.data(), h_points.size()));
+                 alpaka::createView(queue, d_points.view().m.weight.data(), h_points.size()),
+                 alpaka::createView(host, h_points.view().m.weight.data(), h_points.size()));
   if (h_points.view().has_uncertainty()) {
     using dev_value_t = std::remove_cv_t<TDeviceInput>;
     using PType = std::remove_cvref_t<decltype(d_points)>;
@@ -177,8 +177,8 @@ inline void copyToDevice(TQueue& queue,
     alpaka::memcpy(
         queue,
         alpaka::createView(queue, ubuf->data(), h_points.size()),
-        alpaka::createView(host, h_points.view().m_density_uncertainty.data(), h_points.size()));
-    d_points.view().m_density_uncertainty = std::span(ubuf->data(), d_points.size());
+        alpaka::createView(host, h_points.view().m.density_uncertainty.data(), h_points.size()));
+    d_points.view().m.density_uncertainty = std::span(ubuf->data(), d_points.size());
   }
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     if (h_points.view().has_sigma(Dim)) {
@@ -190,8 +190,8 @@ inline void copyToDevice(TQueue& queue,
       alpaka::memcpy(
           queue,
           alpaka::createView(queue, cbufs[Dim]->data(), h_points.size()),
-          alpaka::createView(host, h_points.view().m_sigmas[Dim].data(), h_points.size()));
-      d_points.view().m_sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
+          alpaka::createView(host, h_points.view().m.sigmas[Dim].data(), h_points.size()));
+      d_points.view().m.sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
     }
   });
   if (h_points.view().has_tags()) {
@@ -201,8 +201,8 @@ inline void copyToDevice(TQueue& queue,
         queue, static_cast<std::size_t>(h_points.size()), allocator);
     alpaka::memcpy(queue,
                    alpaka::createView(queue, tbuf->data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_tags.data(), h_points.size()));
-    d_points.view().m_tags = std::span(tbuf->data(), d_points.size());
+                   alpaka::createView(host, h_points.view().m.tags.data(), h_points.size()));
+    d_points.view().m.tags = std::span(tbuf->data(), d_points.size());
   }
   internal::setup_details_buffers(queue, d_points, h_points, allocator);
   alpaka::wait(queue);
@@ -225,12 +225,12 @@ inline auto copyToDevice(TQueue& queue,
 
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     alpaka::memcpy(queue,
-                   alpaka::createView(queue, d_points.view().m_coords[Dim].data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_coords[Dim].data(), h_points.size()));
+                   alpaka::createView(queue, d_points.view().m.coords[Dim].data(), h_points.size()),
+                   alpaka::createView(host, h_points.view().m.coords[Dim].data(), h_points.size()));
   });
   alpaka::memcpy(queue,
-                 alpaka::createView(queue, d_points.view().m_weight.data(), h_points.size()),
-                 alpaka::createView(host, h_points.view().m_weight.data(), h_points.size()));
+                 alpaka::createView(queue, d_points.view().m.weight.data(), h_points.size()),
+                 alpaka::createView(host, h_points.view().m.weight.data(), h_points.size()));
   if (h_points.view().has_uncertainty()) {
     using dev_value_t = std::remove_cv_t<TInput>;
     using PType = std::remove_cvref_t<decltype(d_points)>;
@@ -240,8 +240,8 @@ inline auto copyToDevice(TQueue& queue,
     alpaka::memcpy(
         queue,
         alpaka::createView(queue, ubuf->data(), h_points.size()),
-        alpaka::createView(host, h_points.view().m_density_uncertainty.data(), h_points.size()));
-    d_points.view().m_density_uncertainty = std::span(ubuf->data(), d_points.size());
+        alpaka::createView(host, h_points.view().m.density_uncertainty.data(), h_points.size()));
+    d_points.view().m.density_uncertainty = std::span(ubuf->data(), d_points.size());
   }
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     if (h_points.view().has_sigma(Dim)) {
@@ -253,8 +253,8 @@ inline auto copyToDevice(TQueue& queue,
       alpaka::memcpy(
           queue,
           alpaka::createView(queue, cbufs[Dim]->data(), h_points.size()),
-          alpaka::createView(host, h_points.view().m_sigmas[Dim].data(), h_points.size()));
-      d_points.view().m_sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
+          alpaka::createView(host, h_points.view().m.sigmas[Dim].data(), h_points.size()));
+      d_points.view().m.sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
     }
   });
   if (h_points.view().has_tags()) {
@@ -264,8 +264,8 @@ inline auto copyToDevice(TQueue& queue,
         queue, static_cast<std::size_t>(h_points.size()), allocator);
     alpaka::memcpy(queue,
                    alpaka::createView(queue, tbuf->data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_tags.data(), h_points.size()));
-    d_points.view().m_tags = std::span(tbuf->data(), d_points.size());
+                   alpaka::createView(host, h_points.view().m.tags.data(), h_points.size()));
+    d_points.view().m.tags = std::span(tbuf->data(), d_points.size());
   }
   internal::setup_details_buffers(queue, d_points, h_points, allocator);
   alpaka::wait(queue);
@@ -296,12 +296,12 @@ inline void copyToDeviceAsync(TQueue& queue,
                               const TAllocator& allocator) {
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     alpaka::memcpy(queue,
-                   alpaka::createView(queue, d_points.view().m_coords[Dim].data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_coords[Dim].data(), h_points.size()));
+                   alpaka::createView(queue, d_points.view().m.coords[Dim].data(), h_points.size()),
+                   alpaka::createView(host, h_points.view().m.coords[Dim].data(), h_points.size()));
   });
   alpaka::memcpy(queue,
-                 alpaka::createView(queue, d_points.view().m_weight.data(), h_points.size()),
-                 alpaka::createView(host, h_points.view().m_weight.data(), h_points.size()));
+                 alpaka::createView(queue, d_points.view().m.weight.data(), h_points.size()),
+                 alpaka::createView(host, h_points.view().m.weight.data(), h_points.size()));
   if (h_points.view().has_uncertainty()) {
     using dev_value_t = std::remove_cv_t<TDeviceInput>;
     using PType = std::remove_cvref_t<decltype(d_points)>;
@@ -311,8 +311,8 @@ inline void copyToDeviceAsync(TQueue& queue,
     alpaka::memcpy(
         queue,
         alpaka::createView(queue, ubuf->data(), h_points.size()),
-        alpaka::createView(host, h_points.view().m_density_uncertainty.data(), h_points.size()));
-    d_points.view().m_density_uncertainty = std::span(ubuf->data(), d_points.size());
+        alpaka::createView(host, h_points.view().m.density_uncertainty.data(), h_points.size()));
+    d_points.view().m.density_uncertainty = std::span(ubuf->data(), d_points.size());
   }
   meta::apply<Ndim>([&]<std::size_t Dim>() -> void {
     if (h_points.view().has_sigma(Dim)) {
@@ -324,8 +324,8 @@ inline void copyToDeviceAsync(TQueue& queue,
       alpaka::memcpy(
           queue,
           alpaka::createView(queue, cbufs[Dim]->data(), h_points.size()),
-          alpaka::createView(host, h_points.view().m_sigmas[Dim].data(), h_points.size()));
-      d_points.view().m_sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
+          alpaka::createView(host, h_points.view().m.sigmas[Dim].data(), h_points.size()));
+      d_points.view().m.sigmas[Dim] = std::span(cbufs[Dim]->data(), d_points.size());
     }
   });
   if (h_points.view().has_tags()) {
@@ -335,8 +335,8 @@ inline void copyToDeviceAsync(TQueue& queue,
         queue, static_cast<std::size_t>(h_points.size()), allocator);
     alpaka::memcpy(queue,
                    alpaka::createView(queue, tbuf->data(), h_points.size()),
-                   alpaka::createView(host, h_points.view().m_tags.data(), h_points.size()));
-    d_points.view().m_tags = std::span(tbuf->data(), d_points.size());
+                   alpaka::createView(host, h_points.view().m.tags.data(), h_points.size()));
+    d_points.view().m.tags = std::span(tbuf->data(), d_points.size());
   }
   internal::setup_details_buffers(queue, d_points, h_points, allocator);
 }

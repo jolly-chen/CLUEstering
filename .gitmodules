@@ -7,3 +7,6 @@
 [submodule "extern/alpaka"]
 	path = extern/alpaka
 	url = https://github.com/alpaka-group/alpaka.git
+[submodule "include/CLUEstering/reflmempp"]
+	path = include/CLUEstering/reflmempp
+	url = https://github.com/cern-nextgen/reflmempp

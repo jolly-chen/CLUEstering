@@ -46,3 +46,8 @@ docs/build
 
 # ctest folders
 *Testing
+
+CMakeFiles/
+Makefile
+*.cmake
+CMakePresets.json

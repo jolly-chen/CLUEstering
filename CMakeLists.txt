@@ -5,6 +5,18 @@ project(
   LANGUAGES CXX
   VERSION 2.14.2)
 
+# The reflmempp submodule headers include each other by bare name (e.g.
+# "mdspan.hpp"), so its include directories must be on the search path. Set at
+# directory scope so that the bindings and tests, which do not link the
+# CLUEstering target, see them too.
+set(CLUE_REFLMEMPP_SUBDIRS include p2996 p4380/include
+                           p4380/include/kokkos/include/mdspan)
+set(CLUE_REFLMEMPP_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/CLUEstering/reflmempp)
+list(TRANSFORM CLUE_REFLMEMPP_SUBDIRS PREPEND "${CLUE_REFLMEMPP_DIR}/"
+     OUTPUT_VARIABLE CLUE_REFLMEMPP_INCLUDE_DIRS)
+include_directories(${CLUE_REFLMEMPP_INCLUDE_DIRS})
+
 option(BUILD_PYTHON "Build the Python bindings" OFF)
 option(CLUE_USE_SYSTEM_NANOBIND
        "Use an installed nanobind instead of the bundled submodule" OFF)
@@ -38,6 +50,12 @@ target_include_directories(
   INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
             $<BUILD_INTERFACE:${CLUE_GENERATED_INCLUDE_DIR}>
             $<INSTALL_INTERFACE:include>)
+# reflmempp is installed along with include/, under include/CLUEstering
+list(TRANSFORM CLUE_REFLMEMPP_SUBDIRS PREPEND "include/CLUEstering/reflmempp/"
+     OUTPUT_VARIABLE CLUE_REFLMEMPP_INSTALL_DIRS)
+target_include_directories(
+  CLUEstering INTERFACE "$<BUILD_INTERFACE:${CLUE_REFLMEMPP_INCLUDE_DIRS}>"
+                        "$<INSTALL_INTERFACE:${CLUE_REFLMEMPP_INSTALL_DIRS}>")
 
 # properly namespaced target
 add_library(CLUEstering::CLUEstering ALIAS CLUEstering)
@@ -76,6 +94,8 @@ configure_package_config_file(
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CLUEsteringConfig.cmake"
               "${CMAKE_CURRENT_BINARY_DIR}/CLUEsteringConfigVersion.cmake"
         DESTINATION lib/cmake/CLUEstering)
+
+add_compile_options(-std=c++26 -freflection -fmax-errors=1)
 
 # build the tests only when CLUEstering is the main project, not when it is
 # included with add_subdirectory or FetchContent

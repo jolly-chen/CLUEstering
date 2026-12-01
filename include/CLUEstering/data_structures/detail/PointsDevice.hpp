@@ -32,7 +32,7 @@ namespace internal {
                                     std::int32_t n_points,
                                     const TTuple& buffers,
                                     std::index_sequence<Ids...>) {
-    soa::device::partitionSoAView(view, alloc_buffer, n_points, std::get<Ids>(buffers)...);
+    soa::device::partitionLayoutView(view, alloc_buffer, n_points, std::get<Ids>(buffers)...);
   }
 
 }  // namespace internal
@@ -43,10 +43,10 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(TQueue& queue,
                                                      int32_t n_points,
                                                      const TAllocator& allocator)
     : m_buffer{internal::alloc_device_buffer<std::byte>(
-          queue, soa::device::computeSoASize<Ndim, value_type>(n_points), allocator)},
+          queue, soa::device::computeLayoutSize<Ndim, value_type>(n_points), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), n_points);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), n_points);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
@@ -59,7 +59,7 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(TQueue& queue,
           queue, 3 * n_points * sizeof(value_type), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), buffer.data(), n_points);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), buffer.data(), n_points);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
@@ -73,7 +73,7 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(TQueue& queue,
           queue, 3 * n_points * sizeof(value_type), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), n_points, input, output);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), n_points, input, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
@@ -88,7 +88,7 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(TQueue& queue,
           queue, 3 * n_points * sizeof(value_type), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), n_points, coordinates, weights, output);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), n_points, coordinates, weights, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
@@ -99,7 +99,7 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(
           queue, 3 * n_points * sizeof(value_type), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), n_points, input, output);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), n_points, input, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
@@ -114,7 +114,7 @@ inline PointsDevice<Ndim, TData, TDev>::PointsDevice(TQueue& queue,
           queue, 3 * n_points * sizeof(value_type), allocator)},
       m_view{},
       m_size{n_points} {
-  soa::device::partitionSoAView(m_view, m_buffer.data(), n_points, coordinates, weights, output);
+  soa::device::partitionLayoutView(m_view, m_buffer.data(), n_points, coordinates, weights, output);
 }
 
 template <std::size_t Ndim, std::floating_point TData, concepts::device TDev>
