@@ -69,7 +69,7 @@ namespace detail {
 
         auto k = kernel(distance, point_id, j);
         assert(k >= TData{0});
-        rho_i += static_cast<int>(distance <= density_radius) * k * points.weights()[j];
+        rho_i += static_cast<int>(distance <= density_radius) * k * points[j].weight;
       }
       return;
     } else {
@@ -110,11 +110,12 @@ namespace detail {
                                   DistanceMetric metric) const {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
         auto rho_i = static_cast<TData>(0.);
+        auto point_i = points[i, with<"rho", "sigmas">];
         auto coords_i = points.coords_w(i);
 
         clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
         for (auto dim = 0u; dim != Ndim; ++dim) {
-          const auto sigma_i = points.has_sigma(dim) ? points.sigma(dim)[i] : TData{0};
+          const auto sigma_i = points.has_sigma(dim) ? point_i.sigmas[dim] : TData{0};
           const auto box_radius =
               math::max(density_radius, density_radius * sigma_i * math::sqrt(TData{2}));
           searchbox_extremes[dim] =
@@ -138,7 +139,7 @@ namespace detail {
                                         i);
 
         assert(rho_i >= TData{0});
-        points.rho()[i] = rho_i;
+        point_i.rho = rho_i;
       }
     }
   };
@@ -168,7 +169,8 @@ namespace detail {
       auto tile_size = tiles[tile_idx].size();
 
       auto tag = [&points](std::integral auto idx) -> std::size_t {
-        return (points.has_tags()) ? points.tags()[idx] : static_cast<std::size_t>(idx);
+        return (points.has_tags()) ? points[idx, with<"tags">].tags
+                                    : static_cast<std::size_t>(idx);
       };
 
       auto point_tag = tag(point_id);
@@ -176,7 +178,7 @@ namespace detail {
         const auto j = tiles[tile_idx][tile_it];
         const auto tag_j = tag(j);
         assert(j >= 0 && j < points.size());
-        auto rho_j = points.rho()[j];
+        auto rho_j = points[j, with<"rho">].rho;
         bool found_higher_in_tile = (rho_j > rho_i);
         found_higher_in_tile =
             found_higher_in_tile || ((rho_j == rho_i) && (rho_j > TData{0}) && (tag_j > point_tag));
@@ -195,8 +197,8 @@ namespace detail {
           if (distance <= threshold_distance &&
               ((distance < delta_i) ||
                ((distance == delta_i) && (nh_i >= 0) &&
-                ((rho_j > points.rho()[nh_i]) ||
-                 ((rho_j == points.rho()[nh_i]) && (tag_j > tag(nh_i))))))) {
+                ((rho_j > points[nh_i, with<"rho">].rho) ||
+                 ((rho_j == points[nh_i, with<"rho">].rho) && (tag_j > tag(nh_i))))))) {
             delta_i = distance;
             nh_i = j;
           }
@@ -245,17 +247,20 @@ namespace detail {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
         auto delta_i = std::numeric_limits<TData>::max();
         int nh_i = -1;
+        auto point_i = points[i, with<"rho", "nearest_higher", "sigmas">];
         auto coords_i = points.coords_w(i);
-        auto rho_i = points.rho()[i];
+        auto rho_i = point_i.rho;
         const auto density_uncertainty =
-            points.has_uncertainty() ? points.density_uncertainty()[i] : TData{1.};
+            points.has_uncertainty()
+                ? points[i, with<"density_uncertainty">].density_uncertainty
+                : TData{1.};
         const auto effective_min_density = min_density * density_uncertainty;
         const auto effective_distance =
             (rho_i >= effective_min_density) ? seeding_distance : outlier_distance;
 
         clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
         for (auto dim = 0u; dim != Ndim; ++dim) {
-          const auto sigma_i = points.has_sigma(dim) ? points.sigma(dim)[i] : TData{0};
+          const auto sigma_i = points.has_sigma(dim) ? point_i.sigmas[dim] : TData{0};
           const auto box_radius =
               math::max(effective_distance, effective_distance * sigma_i * math::sqrt(TData{2}));
           searchbox_extremes[dim] =
@@ -280,9 +285,10 @@ namespace detail {
                                                        i);
 
         assert(nh_i == -1 || delta_i <= effective_distance);
-        points.nearest_higher()[i] = nh_i;
+        point_i.nearest_higher = nh_i;
         if (points.has_delta()) {
-          points.delta()[i] = (nh_i == -1) ? std::numeric_limits<TData>::infinity() : delta_i;
+          points[i, with<"delta">].delta =
+              (nh_i == -1) ? std::numeric_limits<TData>::infinity() : delta_i;
         }
         if (nh_i == -1) {
           alpaka::atomicAdd(acc, seed_candidates, std::size_t{1});
@@ -299,18 +305,21 @@ namespace detail {
                                   PointsView<Ndim, TData> points,
                                   std::remove_cv_t<TData> min_density) const {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
-        points.cluster_index()[i] = -1;
-        const auto nh = points.nearest_higher()[i];
-        const auto rho_i = points.rho()[i];
+        auto point_i = points[i, with<"rho", "nearest_higher", "is_seed">];
+        point_i.cluster_index = -1;
+        const auto nh = point_i.nearest_higher;
+        const auto rho_i = point_i.rho;
         const auto density_uncertainty =
-            points.has_uncertainty() ? points.density_uncertainty()[i] : TData{1.};
+            points.has_uncertainty()
+                ? points[i, with<"density_uncertainty">].density_uncertainty
+                : TData{1.};
         const auto is_seed = (nh == -1) && (rho_i >= min_density * density_uncertainty);
 
         if (is_seed) {
-          points.is_seed()[i] = 1;
+          point_i.is_seed = 1;
           seeds.push_back(acc, i);
         } else {
-          points.is_seed()[i] = 0;
+          point_i.is_seed = 0;
         }
       }
     }
@@ -322,7 +331,7 @@ namespace detail {
                                   clue::internal::SeedArrayView seeds,
                                   PointsView<Ndim, TData> points) const {
       for (auto cls_idx : alpaka::uniformElements(acc, seeds.size())) {
-        points.cluster_index()[seeds[cls_idx]] = static_cast<int>(cls_idx);
+        points[seeds[cls_idx]].cluster_index = static_cast<int>(cls_idx);
       }
     }
   };
@@ -331,14 +340,16 @@ namespace detail {
     template <typename TAcc, std::size_t Ndim, std::floating_point TData>
     ALPAKA_FN_ACC void operator()(const TAcc& acc, PointsView<Ndim, TData> points) const {
       for (auto idx : alpaka::uniformElements(acc, points.size())) {
-        if (points.is_seed()[idx] || points.nearest_higher()[idx] == -1)
+        auto point = points[idx, with<"is_seed", "nearest_higher">];
+        if (point.is_seed || point.nearest_higher == -1)
           continue;
 
         auto current = idx;
-        while (!points.is_seed()[current] && points.nearest_higher()[current] != -1)
-          current = points.nearest_higher()[current];
+        while (!points[current, with<"is_seed">].is_seed &&
+               points[current, with<"nearest_higher">].nearest_higher != -1)
+          current = points[current, with<"nearest_higher">].nearest_higher;
 
-        points.cluster_index()[idx] = points.cluster_index()[current];
+        point.cluster_index = points[current].cluster_index;
       }
     }
   };

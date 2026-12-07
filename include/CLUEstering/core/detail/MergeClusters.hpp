@@ -110,10 +110,11 @@ namespace detail {
 
         // each unordered pair of points is visited once, from the cluster with the smaller index;
         // this also skips the outliers (-1) and the points of the same cluster
-        const auto cluster_j = points.cluster_index()[j];
+        const auto point_j = points[j, with<"rho">];
+        const auto cluster_j = point_j.cluster_index;
         if (cluster_j <= cluster_i)
           continue;
-        const auto rho_j = points.rho()[j];
+        const auto rho_j = point_j.rho;
         if (rho_j < rho_threshold)
           continue;
 
@@ -189,8 +190,9 @@ namespace detail {
                                   std::size_t* n_edges,
                                   std::size_t capacity) const {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
-        const auto cluster_i = points.cluster_index()[i];
-        const auto rho_i = points.rho()[i];
+        const auto point_i = points[i, with<"rho", "sigmas">];
+        const auto cluster_i = point_i.cluster_index;
+        const auto rho_i = point_i.rho;
         // a saddle through i is at most rho_i: if it is below threshold * (smallest peak) it can
         // never cause a merge, so most of the points in the cluster tails are skipped
         if (cluster_i < 0 || rho_i < rho_threshold)
@@ -199,7 +201,7 @@ namespace detail {
         const auto coords_i = points.coords_w(i);
         clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
         for (auto dim = 0u; dim != Ndim; ++dim) {
-          const auto sigma_i = points.has_sigma(dim) ? points.sigma(dim)[i] : TData{0};
+          const auto sigma_i = points.has_sigma(dim) ? point_i.sigmas[dim] : TData{0};
           const auto box_radius =
               math::max(density_radius, density_radius * sigma_i * math::sqrt(TData{2}));
           searchbox_extremes[dim] =
@@ -242,7 +244,7 @@ namespace detail {
       // the seed of cluster c is seeds[c] (see KernelAssignSeedIndices) and has the maximum
       // density of its cluster, because the nearest-higher chains are increasing in density
       for (auto c : alpaka::uniformElements(acc, seeds.size())) {
-        peaks[c] = points.rho()[seeds[c]];
+        peaks[c] = points[seeds[c], with<"rho">].rho;
       }
     }
   };
@@ -254,13 +256,14 @@ namespace detail {
                                   const int32_t* new_label,
                                   const int32_t* absorbed) const {
       for (auto i : alpaka::uniformElements(acc, points.size())) {
-        const auto c = points.cluster_index()[i];
+        auto point = points[i, with<"is_seed">];
+        const auto c = point.cluster_index;
         if (c < 0)
           continue;
-        points.cluster_index()[i] = new_label[c];
+        point.cluster_index = new_label[c];
         // the seeds of the absorbed clusters are not seeds anymore
-        if (points.is_seed()[i] && absorbed[c])
-          points.is_seed()[i] = 0;
+        if (point.is_seed && absorbed[c])
+          point.is_seed = 0;
       }
     }
   };

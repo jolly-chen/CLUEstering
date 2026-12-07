@@ -95,7 +95,8 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CLUEsteringConfig.cmake"
               "${CMAKE_CURRENT_BINARY_DIR}/CLUEsteringConfigVersion.cmake"
         DESTINATION lib/cmake/CLUEstering)
 
-add_compile_options(-std=c++26 -freflection -fmax-errors=1)
+add_compile_options(-std=c++26 -freflection -fcontracts -fcontract-evaluation-semantic=observe -fmax-errors=1)
+add_link_options(-fcontracts)
 
 # build the tests only when CLUEstering is the main project, not when it is
 # included with add_subdirectory or FetchContent

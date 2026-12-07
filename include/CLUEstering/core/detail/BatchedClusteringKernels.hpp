@@ -52,12 +52,12 @@ namespace detail {
           const auto global_idx = event_offsets[event] + local_idx;
           if (global_idx < event_offsets[event + 1]) {
             auto rho_i = TData{0};
+            auto point_i = dev_points[global_idx, with<"rho", "sigmas">];
             auto coords_i = dev_points.coords_w(global_idx);
 
             clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
             for (auto dim = 0u; dim != Ndim; ++dim) {
-              const auto sigma_i =
-                  dev_points.has_sigma(dim) ? dev_points.sigma(dim)[global_idx] : TData{0};
+              const auto sigma_i = dev_points.has_sigma(dim) ? point_i.sigmas[dim] : TData{0};
               const auto box_radius =
                   math::max(density_radius, density_radius * sigma_i * math::sqrt(TData{2}));
               searchbox_extremes[dim] =
@@ -82,7 +82,7 @@ namespace detail {
                                             event);
 
             assert(rho_i >= TData{0});
-            dev_points.rho()[global_idx] = rho_i;
+            point_i.rho = rho_i;
           }
         }
       }
@@ -114,19 +114,21 @@ namespace detail {
           if (global_idx < event_offsets[event + 1]) {
             auto delta_i = std::numeric_limits<TData>::max();
             int nh_i = -1;
+            auto point_i =
+                dev_points[global_idx, with<"rho", "nearest_higher", "sigmas">];
             auto coords_i = dev_points.coords_w(global_idx);
-            auto rho_i = dev_points.rho()[global_idx];
-            const auto density_uncertainty = dev_points.has_uncertainty()
-                                                 ? dev_points.density_uncertainty()[global_idx]
-                                                 : TData{1.};
+            auto rho_i = point_i.rho;
+            const auto density_uncertainty =
+                dev_points.has_uncertainty()
+                    ? dev_points[global_idx, with<"density_uncertainty">].density_uncertainty
+                    : TData{1.};
             const auto effective_min_density = min_density * density_uncertainty;
             const auto effective_distance =
                 (rho_i >= effective_min_density) ? seeding_distance : outlier_distance;
 
             clue::SearchBoxExtremes<Ndim, TData> searchbox_extremes;
             for (auto dim = 0u; dim != Ndim; ++dim) {
-              const auto sigma_i =
-                  dev_points.has_sigma(dim) ? dev_points.sigma(dim)[global_idx] : TData{0};
+              const auto sigma_i = dev_points.has_sigma(dim) ? point_i.sigmas[dim] : TData{0};
               const auto box_radius = math::max(
                   effective_distance, effective_distance * sigma_i * math::sqrt(TData{2}));
               searchbox_extremes[dim] =
@@ -152,9 +154,9 @@ namespace detail {
                                                            event);
 
             assert(nh_i == -1 || delta_i <= effective_distance);
-            dev_points.nearest_higher()[global_idx] = nh_i;
+            point_i.nearest_higher = nh_i;
             if (dev_points.has_delta()) {
-              dev_points.delta()[global_idx] =
+              dev_points[global_idx, with<"delta">].delta =
                   (nh_i == -1) ? std::numeric_limits<TData>::infinity() : delta_i;
             }
             if (nh_i == -1) {
@@ -180,20 +182,22 @@ namespace detail {
         for (const auto local_idx : alpaka::uniformElementsAlong<1u>(acc, max_event_size)) {
           const auto global_idx = event_offsets[event] + local_idx;
           if (global_idx < event_offsets[event + 1]) {
-            dev_points.cluster_index()[global_idx] = -1;
-            const auto nh = dev_points.nearest_higher()[global_idx];
-            const auto rho_i = dev_points.rho()[global_idx];
-            const auto density_uncertainty = dev_points.has_uncertainty()
-                                                 ? dev_points.density_uncertainty()[global_idx]
-                                                 : TData{1.};
+            auto point_i = dev_points[global_idx, with<"rho", "nearest_higher", "is_seed">];
+            point_i.cluster_index = -1;
+            const auto nh = point_i.nearest_higher;
+            const auto rho_i = point_i.rho;
+            const auto density_uncertainty =
+                dev_points.has_uncertainty()
+                    ? dev_points[global_idx, with<"density_uncertainty">].density_uncertainty
+                    : TData{1.};
             const auto is_seed = (nh == -1) && (rho_i >= min_density * density_uncertainty);
 
             if (is_seed) {
-              dev_points.is_seed()[global_idx] = 1;
+              point_i.is_seed = 1;
               const auto prev = seeds.push_back(acc, global_idx);
               event_associations[prev] = event;
             } else {
-              dev_points.is_seed()[global_idx] = 0;
+              point_i.is_seed = 0;
             }
           }
         }

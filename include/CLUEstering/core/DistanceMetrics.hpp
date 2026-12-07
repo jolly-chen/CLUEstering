@@ -78,10 +78,12 @@ public:
   ALPAKA_FN_HOST_ACC constexpr inline auto operator()(PointsView<Ndim, TData> points,
                                                       std::size_t i,
                                                       std::size_t j) const {
+    const auto point_i = points[static_cast<std::int32_t>(i), with<"sigmas">];
+    const auto point_j = points[static_cast<std::int32_t>(j), with<"sigmas">];
     const auto d_squared = meta::accumulate<Ndim>([&]<std::size_t Dim>() {
-      const auto diff = points.coords_w(i)[Dim] - points.coords_w(j)[Dim];
-      const auto sigma_i = points.sigma(Dim)[i];
-      const auto sigma_j = points.sigma(Dim)[j];
+      const auto diff = point_i.coords[Dim] - point_j.coords[Dim];
+      const auto sigma_i = point_i.sigmas[Dim];
+      const auto sigma_j = point_j.sigmas[Dim];
       return diff * diff / (sigma_i * sigma_i + sigma_j * sigma_j);
     });
     return math::sqrt(d_squared);

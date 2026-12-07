@@ -20,7 +20,8 @@ set(CMAKE_CXX_FLAGS_RELEASE
     " -O2 -funroll-loops -funsafe-math-optimizations -ftree-vectorize -march=native"
 )
 
-add_compile_options(-freflection -fmax-errors=1)
+add_compile_options(-freflection -fcontracts -fmax-errors=1)
+add_link_options(-fcontracts)
 
 # The reflmempp submodule headers include each other by bare name
 set(reflmempp_dir ${CMAKE_SOURCE_DIR}/../../include/CLUEstering/reflmempp)
@@ -57,8 +58,12 @@ else()
   set(NVIDIA_GPU_PRESENT FALSE)
 endif()
 
+option(ENABLE_CUDA "Build the CUDA benchmark targets" ON)
+
 check_language(CUDA)
-if(CMAKE_CUDA_COMPILER AND NVIDIA_GPU_PRESENT)
+if(ENABLE_CUDA
+   AND CMAKE_CUDA_COMPILER
+   AND NVIDIA_GPU_PRESENT)
   add_subdirectory(cuda)
 endif()
 

@@ -92,9 +92,10 @@ namespace internal {
           : m_pointsView(pointsView), m_tilesView(tilesView) {}
 
       ALPAKA_FN_ACC int32_t operator()(int32_t index, std::size_t event = 0) const {
+        const auto point = m_pointsView[index];
         value_type coords[Ndim];
         for (auto dim = 0u; dim < Ndim; ++dim) {
-          coords[dim] = m_pointsView.coords()[dim][index];
+          coords[dim] = point.coords[dim];
         }
 
         auto bin = m_tilesView.getGlobalBin(coords, event);

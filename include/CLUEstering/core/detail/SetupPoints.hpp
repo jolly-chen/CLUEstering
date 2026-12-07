@@ -38,14 +38,14 @@ namespace detail {
                        view.weights().data(),
                        view.cluster_index().data());
     }(std::make_index_sequence<Ndim>{});
-    dev_points.view().m_sigmas = view.m_sigmas;
-    dev_points.view().m_density_uncertainty = view.m_density_uncertainty;
-    dev_points.view().m_tags = view.m_tags;
+    dev_points.view().m.sigmas = view.m.sigmas;
+    dev_points.view().m.density_uncertainty = view.m.density_uncertainty;
+    dev_points.view().m.tags = view.m.tags;
     // If requested, the clustering details are written directly in the host buffers
     if (points.has_details()) {
-      dev_points.view().m_rho = view.m_rho;
-      dev_points.view().m_delta = view.m_delta;
-      dev_points.view().m_nearest_higher = view.m_nearest_higher;
+      dev_points.view().m.rho = view.m.rho;
+      dev_points.view().m.delta = view.m.delta;
+      dev_points.view().m.nearest_higher = view.m.nearest_higher;
     }
 
     return dev_points;

@@ -107,14 +107,15 @@ inline clue::PointsHost<NDim, TData> read_output(TQueue& queue, const std::strin
     std::stringstream buffer_stream(buffer);
     std::string value;
 
+    auto point = view[point_id];
     for (auto dim = 0u; dim < NDim; ++dim) {
       getline(buffer_stream, value, ',');
-      view.m_coords[dim][point_id] = detail::parse_floating<TData>(value);
+      point.coords[dim] = detail::parse_floating<TData>(value);
     }
     getline(buffer_stream, value, ',');
-    view.m_weight[point_id] = detail::parse_floating<TData>(value);
+    point.weight = detail::parse_floating<TData>(value);
     getline(buffer_stream, value, ',');
-    view.m_cluster_index[point_id] = std::stoi(value);
+    point.cluster_index = std::stoi(value);
 
     ++point_id;
   }

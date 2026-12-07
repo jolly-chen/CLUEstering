@@ -15,7 +15,10 @@
 #include <stdexcept>
 #include <ranges>
 #include <span>
+#include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 #if defined(__cpp_impl_reflection)
 #define CLUE_ENABLE_REFLECTION
@@ -113,18 +116,8 @@ namespace internal {
     ALPAKA_FN_HOST auto& view() { return static_cast<TPoints*>(this)->m_view; }
   };
 
-  // Split
-  template <typename T>
-  requires (template_of(^^T) == ^^std::vector || template_of(^^T) == ^^std::array || template_of(^^T) ==  ^^std::span)
-  struct SplitArray {
-    struct type;
-    consteval {
-      std::vector<std::meta::info> subarrays;
-
-    }
-  }
-
-  // Put a member type into a span type
+  // Put a member type into a span type.
+  // Array members are transformed into an array of spans, such that each element form a different partition. 
   consteval auto transform_to_span(std::meta::info member) -> std::meta::info {
     auto type = type_of(member);
     if (has_template_arguments(type) && template_of(type) == ^^std::array) {
@@ -137,19 +130,112 @@ namespace internal {
     }
   }
 
-  template<bool Const>
+  // Reference to the elements of an array member of a single point, e.g. its coordinates.
+  // The elements live in different partitions 
+  // (e.g. one array each for all elements of coords[0], coords[1], ... with SoA), so
+  // each one has its own base pointer. The element is only indexed when it is accessed, so the
+  // partitions that have not been allocated (e.g. the sigmas of some dimensions) are never
+  // indexed if they are not accessed.
+  template <typename T, std::size_t N>
+  struct ref_array {
+    std::array<T*, N> bases;
+    std::int32_t index;
+
+    ALPAKA_FN_HOST_ACC constexpr T& operator[](std::size_t dim) const {
+      assert(bases[dim] != nullptr && "This element of the array member has not been allocated");
+      return bases[dim][index];
+    }
+    ALPAKA_FN_HOST_ACC static constexpr std::size_t size() { return N; }
+
+    ALPAKA_FN_HOST_ACC constexpr operator ref_array<const T, N>() const
+      requires(!std::is_const_v<T>)
+    {
+      ref_array<const T, N> const_ref{.bases = {}, .index = index};
+      for (std::size_t i = 0; i < N; ++i)
+        const_ref.bases[i] = bases[i];
+      return const_ref;
+    }
+  };
+
+  // Returns the reference to the element at `index` of a partition, which must be allocated.
+  template <typename T>
+  ALPAKA_FN_INLINE ALPAKA_FN_HOST_ACC constexpr T& element_ref(std::span<T> partition,
+                                                               std::int32_t index) {
+    return partition.at(index);
+  }
+  template <typename T, std::size_t N>
+  ALPAKA_FN_INLINE ALPAKA_FN_HOST_ACC constexpr ref_array<T, N> element_ref(
+      const std::array<std::span<T>, N>& partitions, std::int32_t index) {
+    ref_array<T, N> ref{.bases = {}, .index = index};
+    for (std::size_t i = 0; i < N; ++i)
+      ref.bases[i] = partitions[i].data();
+    return ref;
+  }
+
+  // Name of a member usable as a template argument, e.g. in `with<"rho">`. It only holds a
+  // pointer to the static copy of the string, because string literals cannot be template
+  // arguments themselves.
+  struct member_name {
+    const char* str;
+
+    consteval member_name(const char* name)
+        : str(std::define_static_string(std::string_view(name))) {}
+    consteval operator std::string_view() const { return str; }
+  };
+
+  // Returns the data member of `type` called `name`, or fails the compilation if there is none
+  consteval auto find_member(std::meta::info type, std::string_view name) -> std::meta::info {
+    for (auto member : nsdms(type)) {
+      if (identifier_of(member) == name)
+        return member;
+    }
+    throw "There is no member with this name in the points";
+  }
+
+  // Returns the data members of `type` with the same names as the data members of `like`
+  consteval auto find_members_like(std::meta::info type, std::meta::info like)
+      -> std::vector<std::meta::info> {
+    std::vector<std::meta::info> members;
+    for (auto member : nsdms(like))
+      members.push_back(find_member(type, identifier_of(member)));
+    return members;
+  }
+
+  // Annotation for the members of a view that may not be allocated, e.g. `[[=optional]]`
+  struct optional_member_t {};
+  inline constexpr optional_member_t optional{};
+
+  consteval bool has_annotation(std::meta::info member, std::meta::info annotation) {
+    for (auto anno : annotations_of(member)) {
+      if (remove_const(type_of(anno)) == annotation)
+        return true;
+    }
+    return false;
+  }
+
+  consteval bool is_optional(std::meta::info member) {
+    return has_annotation(member, ^^optional_member_t);
+  }
+
+  consteval bool is_std_array(std::meta::info type) {
+    type = remove_cvref(type);
+    return has_template_arguments(type) && template_of(type) == ^^std::array;
+  }
+
+  // Put a member type into a reference type, or into a ref_array for array members
+  template <bool Const>
   consteval auto transform_to_ref(std::meta::info member) -> std::meta::info {
     auto type = type_of(member);
     std::meta::info new_type;
 
-    if (has_template_arguments(type) && template_of(type) == ^^std::array) {
+    if (is_std_array(type)) {
       auto templ_args = template_arguments_of(type);
-      new_type = Const ? substitute(^^std::span, { add_const(templ_args[0]), templ_args[1] })
-                       : substit ute(^^std::span, templ_args);
+      auto element = Const ? add_const(templ_args[0]) : templ_args[0];
+      new_type = substitute(^^ref_array, {element, templ_args[1]});
     } else {
-      Const ? (new_type = (add_lvalue_reference(add_const(type)))) : (new_type = add_lvalue_reference(type));
+      new_type = add_lvalue_reference(Const ? add_const(type) : type);
     }
-    return data_member_spec(new_type, { .name = identifier_of(member) });
+    return data_member_spec(new_type, {.name = identifier_of(member)});
   }
 
   template <typename TransformFunc>
@@ -163,23 +249,33 @@ namespace internal {
   }
 }  // namespace internal
 
+/// @brief Tag requesting optional members of the points in PointsView::operator[], e.g.
+/// `points[i, with<"rho", "nearest_higher">].rho`
+template <internal::member_name... Names>
+struct with_t {};
+template <internal::member_name... Names>
+inline constexpr with_t<Names...> with{};
+
 template <std::size_t Ndim, std::floating_point TElement = float, typename Layout = layout::SoA>
 struct PointsView {
 private:
   using element_type = TElement;
   using value_type = std::remove_cv_t<TElement>;
 
+  // The members marked as optional are not always allocated (e.g. the clustering details on the
+  // host, or the sigmas, density uncertainties and tags if they are not set), the others always
+  // are. The optional members are only accessible per point if they are requested with `with`.
   struct MemberList {
     std::array<element_type, Ndim> coords;
     element_type weight;
     int cluster_index;
-    std::int32_t is_seed;
-    value_type rho;
-    value_type delta;
-    std::int32_t nearest_higher;+
-    std::array<const element_type, Ndim> sigmas;
-    const element_type density_uncertainty;
-    const std::uint32_t tags;
+    [[= internal::optional]] std::int32_t is_seed;
+    [[= internal::optional]] value_type rho;
+    [[= internal::optional]] value_type delta;
+    [[= internal::optional]] std::int32_t nearest_higher;
+    [[= internal::optional]] std::array<const element_type, Ndim> sigmas;
+    [[= internal::optional]] const element_type density_uncertainty;
+    [[= internal::optional]] const std::uint32_t tags;
   };
 
   // Partitions the members into different arrays according to the specified layout.
@@ -190,14 +286,45 @@ private:
     define_aggregate(^^Partitions, internal::get_member_specs(^^MemberList, internal::transform_to_span));
   }
 
-  struct MembersRef;
-  consteval {
-    define_aggregate(^^MembersRef, internal::get_member_specs(^^MemberList, internal::transform_to_ref<false>));
+  // References to the members of a point: all the members that are always allocated, and the
+  // optional members in Names. Defined once for every combination of Const and Names in use.
+  template <bool Const, internal::member_name... Names>
+  struct MembersRef {
+    struct type;
+    consteval {
+      (void)(internal::find_member(^^MemberList, Names), ...);  // fails for unknown names
+      std::vector<std::meta::info> specs;
+      for (auto member : nsdms(^^MemberList)) {
+        if (internal::is_optional(member) && !((identifier_of(member) == Names) || ...))
+          continue;
+        specs.push_back(internal::transform_to_ref<Const>(member));
+      }
+      define_aggregate(^^type, specs);
+    }
+  };
+
+  // Returns the references to the members of the point at `index`, built by splicing the
+  // partitions with the names of the members of TRef.
+  // The lambda and the element_ref functions are forced inline, see element_ref.
+  template <typename TRef>
+  ALPAKA_FN_INLINE ALPAKA_FN_HOST_ACC TRef make_ref(std::int32_t index) const {
+    return [&]<std::size_t... Is>(std::index_sequence<Is...>) __attribute__((always_inline))
+               -> TRef {
+      constexpr auto partitions =
+          std::define_static_array(internal::find_members_like(^^Partitions, ^^TRef));
+      return TRef{internal::element_ref(m.[:partitions[Is]:], index)...};
+    }(std::make_index_sequence<nsdms(^^TRef).size()>{});
   }
 
-  struct MembersConstRef;
-  consteval {
-    define_aggregate(^^MembersConstRef, internal::get_member_specs(^^MemberList, internal::transform_to_ref<true>));
+  // Returns whether the member called Name is allocated. The array members are checked per
+  // element when they are accessed, because e.g. the sigmas can be set only for some dimensions.
+  template <internal::member_name Name>
+  ALPAKA_FN_HOST_ACC bool is_allocated() const {
+    constexpr std::meta::info partition = internal::find_member(^^Partitions, Name);
+    if constexpr (internal::is_std_array(type_of(partition)))
+      return true;
+    else
+      return m.[:partition:].data() != nullptr;
   }
 
   // std::array<std::span<element_type>, Ndim> m_coords;
@@ -337,31 +464,43 @@ public:
 
   ALPAKA_FN_HOST_ACC auto size() const { return m_n; }
 
-  ALPAKA_FN_HOST_ACC MembersRef operator[](int index) {
-    if (index == -1)
-      return clue::nostd::make_array<value_type, Ndim + 1>(std::numeric_limits<value_type>::max());
-
-    return [&]<size_t... Is>(std::index_sequence<Is...>) constexpr -> MembersRef {
-      constexpr auto partitions = nsdms(^^Partitions);
-      return MembersRef{ m.[: partitions :][Is][index]... };
-    }(std::make_index_sequence<nsdms(^^MembersRef).size()>());
+  /// @brief Returns references to the members that are always allocated (coords, weight,
+  /// cluster_index) of the point at `index`, e.g. `view[i].coords[dim]`, independently of the
+  /// layout of the members
+  ALPAKA_FN_HOST_ACC auto operator[](std::int32_t index) {
+    return make_ref<typename MembersRef<false>::type>(index);
+  }
+  ALPAKA_FN_HOST_ACC auto operator[](std::int32_t index) const {
+    return make_ref<typename MembersRef<true>::type>(index);
   }
 
-  ALPAKA_FN_HOST_ACC MembersConstRef operator[](int index) const {
-    if (index == -1)
-      return clue::nostd::make_array<value_type, Ndim + 1>(std::numeric_limits<value_type>::max());
-
-    return [&]<size_t... Is>(std::index_sequence<Is...>) constexpr -> MembersRef {
-      constexpr auto partitions = nsdms(^^Partitions);
-      return MembersRef{ m.[: partitions :][Is][index]... };
-    }(std::make_index_sequence<nsdms(^^MembersRef).size()>());
+  /// @brief Returns references to the members that are always allocated and to the requested
+  /// optional members of the point at `index`, e.g. `view[i, with<"rho", "delta">].rho`
+  /// @note The requested members must be allocated, which can be checked with the has_*
+  /// functions. For the array members (sigmas), only the accessed elements must be allocated.
+  template <internal::member_name... Names>
+  ALPAKA_FN_HOST_ACC typename MembersRef<false, Names...>::type operator[](std::int32_t index,
+                                                                         with_t<Names...>)
+    pre((is_allocated<Names>() && ...) && "A requested member has not been allocated")
+  {
+    return make_ref<typename MembersRef<false, Names...>::type>(index);
+  }
+  template <internal::member_name... Names>
+  ALPAKA_FN_HOST_ACC typename MembersRef<true, Names...>::type operator[](std::int32_t index,
+                                                                         with_t<Names...>) const
+    pre((is_allocated<Names>() && ...) && "A requested member has not been allocated")
+  {
+    return make_ref<typename MembersRef<true, Names...>::type>(index);
   }
 
-  ALPAKA_FN_HOST_ACC auto coords_w(int index) const {
-    std::array<value_type, Ndim + 1> point;
-    meta::apply<Ndim>([&]<std::size_t Dim>() -> void { point[Dim] = m.coords[Dim][index]; });
-    point[Ndim] = m.weight[index];
-    return point;
+  /// @brief Returns a copy of the coordinates and the weight of the point at `index`
+  ALPAKA_FN_HOST_ACC auto coords_w(std::int32_t index) const {
+    const auto point = (*this)[index];
+    std::array<value_type, Ndim + 1> coords_weight;
+    for (std::size_t dim = 0; dim < Ndim; ++dim)
+      coords_weight[dim] = point.coords[dim];
+    coords_weight[Ndim] = point.weight;
+    return coords_weight;
   }
 };
 
